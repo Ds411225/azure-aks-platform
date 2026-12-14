@@ -85,7 +85,8 @@ gitops/                     Argo CD App of Apps
 
 ```bash
 # 1. Uma vez: estado remoto + identidade do GitHub
-cd bootstrap && terraform init && terraform apply -var subscription_id=<id> -var name_suffix=ds01
+cd bootstrap && terraform init && terraform apply -var subscription_id=<id> -var name_suffix=ds01 \
+  -var 'state_allowed_ip_ranges=["203.0.113.10"]'   # firewall do estado: só IPs liberados
 
 # 2. No GitHub: Settings → Variables
 #    AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, TFSTATE_STORAGE_ACCOUNT, NAME_SUFFIX
