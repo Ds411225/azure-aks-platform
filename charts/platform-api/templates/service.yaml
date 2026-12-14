@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: platform-api
+  labels:
+    {{- include "platform-api.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "platform-api.selector" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

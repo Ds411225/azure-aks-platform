@@ -1,0 +1,31 @@
+image:
+  repository: acrplatformdevds01.azurecr.io/platform-api
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+
+# Workload Identity: client-id da identidade criada pelo Terraform (output api_workload_identity_client_id)
+workloadIdentity:
+  clientId: "00000000-0000-0000-0000-000000000000"
+
+keyVault:
+  url: "https://kv-platformdev-ds01.vault.azure.net/"
+  secretName: greeting
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Pool de apps em Spot no dev: tolera a taint e prefere esses nós
+spot:
+  enabled: false

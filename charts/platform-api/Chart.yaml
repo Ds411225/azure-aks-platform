@@ -1,0 +1,6 @@
+apiVersion: v2
+name: platform-api
+description: Serviço de exemplo no AKS com Workload Identity e Key Vault
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,92 @@
+# Plan/apply com OIDC (sem client secret). Só roda quando a assinatura Azure
+# estiver configurada (variáveis AZURE_* do repositório, criadas a partir de bootstrap/).
+name: terraform-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente
+        type: choice
+        options: [dev, prod]
+        default: dev
+      apply:
+        description: Aplicar depois do plan?
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  plan:
+    name: plan (${{ inputs.environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    if: vars.AZURE_CLIENT_ID != ''
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+      TF_VAR_name_suffix: ${{ vars.NAME_SUFFIX }}
+      TF_VAR_authorized_ip_ranges: ${{ vars.AUTHORIZED_IP_RANGES }}
+      TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS }}
+    defaults:
+      run:
+        working-directory: environments/${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+      - name: terraform init (estado remoto via Entra ID)
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=rg-tfstate" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=platform-${{ inputs.environment }}.tfstate"
+      - name: terraform plan
+        run: terraform plan -input=false -out=tfplan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: environments/${{ inputs.environment }}/tfplan
+
+  apply:
+    name: apply (${{ inputs.environment }})
+    needs: plan
+    if: inputs.apply
+    runs-on: ubuntu-latest
+    # prod exige aprovação: configure "Required reviewers" no GitHub Environment "prod"
+    environment: ${{ inputs.environment }}
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    defaults:
+      run:
+        working-directory: environments/${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: environments/${{ inputs.environment }}
+      - name: terraform init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=rg-tfstate" \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}" \
+            -backend-config="container_name=tfstate" \
+            -backend-config="key=platform-${{ inputs.environment }}.tfstate"
+      - name: terraform apply (exatamente o plan revisado)
+        run: terraform apply -input=false tfplan

@@ -1,0 +1,8 @@
+image:
+  repository: acrplatformprodds01.azurecr.io/platform-api
+keyVault:
+  url: "https://kv-platformprod-ds01.vault.azure.net/"
+replicaCount: 3
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
