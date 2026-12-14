@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
-import app.main as main
+from app import main
 
 
 def test_health_and_root():

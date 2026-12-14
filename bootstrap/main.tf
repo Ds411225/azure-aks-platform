@@ -39,6 +39,14 @@ resource "azurerm_storage_account" "tfstate" {
   allow_nested_items_to_be_public = false
   default_to_oauth_authentication = true
 
+  # Estado acessível só pelos IPs liberados (operador / runner). Runners hospedados
+  # do GitHub mudam de IP: em produção, use runner self-hosted dentro da VNet.
+  network_rules {
+    default_action = "Deny"
+    bypass         = ["AzureServices"]
+    ip_rules       = var.state_allowed_ip_ranges
+  }
+
   blob_properties {
     versioning_enabled = true
 
@@ -106,6 +114,12 @@ variable "location" {
 
 variable "name_suffix" {
   type = string
+}
+
+variable "state_allowed_ip_ranges" {
+  description = "IPs (sem /32) liberados no firewall do Storage do estado."
+  type        = list(string)
+  default     = []
 }
 
 variable "github_owner" {

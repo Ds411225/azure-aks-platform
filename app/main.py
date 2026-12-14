@@ -49,6 +49,6 @@ def config() -> dict:
         raise HTTPException(status_code=503, detail="KEY_VAULT_URL não configurada")
     try:
         secret = secret_client().get_secret(SECRET_NAME)
-    except Exception as exc:  # noqa: BLE001 - erro do SDK vira 502 sem vazar detalhes
+    except Exception as exc:  # erro do SDK vira 502 sem vazar detalhes
         raise HTTPException(status_code=502, detail="falha ao ler o Key Vault") from exc
     return {"secret": SECRET_NAME, "loaded": secret.value is not None, "version": secret.properties.version}
